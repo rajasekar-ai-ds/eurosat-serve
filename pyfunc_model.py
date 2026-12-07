@@ -38,6 +38,8 @@ class EuroSATModel(mlflow.pyfunc.PythonModel):
             wrapped_input = io.BytesIO(img_raw_bytes)
             image = Image.open(wrapped_input).convert("RGB")
             preprocessed_tensors.append(self.transforms(image))
+        if not preprocessed_tensors:
+            raise ValueError("The batch contains no image")
         tensor_batch = torch.stack(preprocessed_tensors, dim=0).to(self.device)
         with torch.inference_mode():
             logits = self.model(tensor_batch)
@@ -49,6 +51,14 @@ class EuroSATModel(mlflow.pyfunc.PythonModel):
             confidences.append(value)
 
         return pd.DataFrame({"class_name" : classes, "confidence": confidences})
+
+    def __getstate__(self) -> object:
+        state = self.__dict__.copy()
+        state.pop("model", None)
+        state.pop("transforms", None)
+        state.pop("class_names", None)
+        return state
+
 
 
 

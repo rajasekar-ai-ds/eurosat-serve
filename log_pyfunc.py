@@ -25,18 +25,12 @@ with mlflow.start_run():
     model_info = mlflow.pyfunc.log_model(name="model", python_model=EuroSATModel(), artifacts={
         'weights': "models/best.pt", 'classes': "models/classes.json"
     },
-        input_example=df.head(1), code_paths=["pyfunc_model.py"])
+        input_example=df.head(1), code_paths=["pyfunc_model.py"], pip_requirements="requirements.txt")
 
 model = mlflow.pyfunc.load_model(model_info.model_uri)
-# print(model.predict(df))
-#
-# print(model.predict(df))
-#
-#
-# print(model.predict(df))
+print(model.predict(df))
 
 df2 = pd.DataFrame({
     'image': []
 })
-print(df2.info())
 print(model.predict(df2))

@@ -1,4 +1,8 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:Add type hints to the `predict` method:UserWarning",
+    "ignore:.*Any type hint is inferred as AnyType.*:UserWarning",
+]

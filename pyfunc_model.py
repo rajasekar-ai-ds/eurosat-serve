@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 import mlflow
 import torch
 import torch.nn as nn
@@ -8,6 +9,7 @@ import io
 from PIL import Image
 import pandas as pd
 from pathlib import Path
+import pytest
 
 
 class EuroSATModel(mlflow.pyfunc.PythonModel):
@@ -32,14 +34,14 @@ class EuroSATModel(mlflow.pyfunc.PythonModel):
         ])
 
     def predict(self, context, model_input, params=None):
+        if len(model_input['image'])== 0:
+            raise ValueError("The batch contains no image")
         preprocessed_tensors = []
         for b64_str in model_input["image"]:
             img_raw_bytes = base64.b64decode(b64_str)
             wrapped_input = io.BytesIO(img_raw_bytes)
             image = Image.open(wrapped_input).convert("RGB")
             preprocessed_tensors.append(self.transforms(image))
-        if not preprocessed_tensors:
-            raise ValueError("The batch contains no image")
         tensor_batch = torch.stack(preprocessed_tensors, dim=0).to(self.device)
         with torch.inference_mode():
             logits = self.model(tensor_batch)
@@ -58,6 +60,8 @@ class EuroSATModel(mlflow.pyfunc.PythonModel):
         state.pop("transforms", None)
         state.pop("class_names", None)
         return state
+
+
 
 
 

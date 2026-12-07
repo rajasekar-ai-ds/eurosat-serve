@@ -30,7 +30,5 @@ with mlflow.start_run():
 model = mlflow.pyfunc.load_model(model_info.model_uri)
 print(model.predict(df))
 
-df2 = pd.DataFrame({
-    'image': []
-})
+df2 = pd.DataFrame({"image": pd.Series([], dtype="object")})
 print(model.predict(df2))

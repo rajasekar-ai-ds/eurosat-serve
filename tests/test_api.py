@@ -6,6 +6,8 @@ from starlette.testclient import TestClient
 from app import app, WEIGHTS_PATH
 import os
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 def in_ci():
     return os.getenv("CI") == 'true'
 
@@ -14,7 +16,7 @@ def test_health(client):
     assert r.status_code == 200
 
 def test_predict(client):
-    with open("samples/Forest_9.jpg", "rb") as f:
+    with open(f"{BASE_DIR / "samples" / "Forest_9.jpg"}", "rb") as f:
         img_bytes = f.read()
 
     r = client.post(

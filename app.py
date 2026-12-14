@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, HTTPException, File
+from fastapi import FastAPI, UploadFile, HTTPException, File, Request
 import asyncio
 from contextlib import asynccontextmanager
 from PIL import Image
@@ -7,7 +7,9 @@ from predict import load_model, preprocess, predict
 import io
 from pathlib import Path
 import logging
-from logging_setup import setup_logging
+from logging_setup import setup_logging, request_id_var
+import uuid
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +31,24 @@ async def lifespan(app:FastAPI):
     app.state.class_names = None
 
 app = FastAPI(lifespan=lifespan)
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    rid = uuid.uuid4().hex
+    token = request_id_var.set(rid)
+    start = time.perf_counter()
+    try:
+        response = await call_next(request)
+        total_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.info("request", extra={'fields': {"method": request.method, "path": request.url.path, "status": response.status_code, "total_ms" : total_ms}})
+        response.headers['X-Request-ID'] = rid
+        return response
+    except Exception as e:
+        logger.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code, "total_ms" : total_ms}})
+        raise
+    finally:
+        request_id_var.reset(token)
+
 
 @app.get('/health')
 def health():
@@ -59,10 +79,6 @@ async def predict_(file:UploadFile = File(...)):
     class_name, confidence = await asyncio.to_thread(predict, model, class_names, x)
 
     return {'class_name' : class_name , 'confidence' : round(confidence, 4), 'file_name' : file.filename}
-
-
-
-
 
 
 

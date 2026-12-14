@@ -17,7 +17,7 @@ class JsonFormatter(logging.Formatter):
              'msg': message, "fields": extra_fields}
         if record.exc_info:
             log_dict['exc_info'] = self.formatException(record.exc_info)
-        return json.dumps(log_dict)
+        return json.dumps(log_dict, default=str)
 
 
 def setup_logging(level: str = "INFO") -> None:

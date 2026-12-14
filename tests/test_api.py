@@ -114,6 +114,14 @@ def test_real_model_prediction():
 
     assert body['confidence'] > 0.9
 
+def test_log_req_id(client):
+
+    r = client.get('/health')
+    header = r.headers
+    assert "x-request-id" in header
+    assert int(header['x-request-id'], 16)
+    assert len(header['x-request-id']) == 32
+
 
 
 

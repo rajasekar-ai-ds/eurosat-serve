@@ -6,6 +6,10 @@ from PIL import UnidentifiedImageError
 from predict import load_model, preprocess, predict
 import io
 from pathlib import Path
+import logging
+from logging_setup import setup_logging
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -16,7 +20,9 @@ CLASSES_PATH = MODELS_DIR / "classes.json"
 @asynccontextmanager
 async def lifespan(app:FastAPI):
     #startup
+    setup_logging("INFO")
     app.state.model, app.state.class_names = load_model(WEIGHTS_PATH, CLASSES_PATH)
+    logger.info("model loaded", extra={'fields': {"no_of_classes": len(app.state.class_names), "weight_file_name": WEIGHTS_PATH.name}})
     yield
     #shutdown
     app.state.model = None

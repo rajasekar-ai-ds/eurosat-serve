@@ -57,28 +57,41 @@ def health():
     else:
         raise HTTPException(status_code=503, detail="Model is not loaded")
 
+def _timed_predict(model, class_names, x):
+    start = time.perf_counter()
+    cls_name, conf = predict(model, class_names, x)
+    return cls_name, conf, round((time.perf_counter() - start) * 1000, 2)
+
 @app.post('/predict')
 async def predict_(file:UploadFile = File(...)):
     if file.content_type and not file.content_type.startswith('image/'):
+        logger.warning("upload rejected", extra={'fields': {'reason': 'unsupported_content_type', 'content_type': file.content_type}})
         raise HTTPException(415, "Declared content type doesn't start with image/")
 
     data = await file.read()
     if not data:
+        logger.warning("upload rejected", extra={'fields': {"reason": 'empty_file'}})
         raise HTTPException(400, "Data is empty")
 
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
     except (UnidentifiedImageError, OSError):
+        logger.warning("upload rejected", extra={"fields": {"reason": "not_an_image"}})
         raise HTTPException(400, "Uploaded file is not in the expected type")
 
     model = app.state.model
     class_names = app.state.class_names
 
     x = preprocess(img)
-    class_name, confidence = await asyncio.to_thread(predict, model, class_names, x)
-
+    start = time.perf_counter()
+    class_name, confidence, model_inference_time = await asyncio.to_thread(_timed_predict, model, class_names, x)
+    inference_ms = round((time.perf_counter() - start) * 1000, 2)
+    logger.info("prediction", extra={'fields': {'class_name': class_name, 'confidence': confidence,
+                                                'inference_ms': inference_ms, 'content_type': file.content_type, 'size_bytes': len(data),
+                                                'img_width': img.size[0], 'img_height': img.size[1]}})
     return {'class_name' : class_name , 'confidence' : round(confidence, 4), 'file_name' : file.filename}
+
 
 
 

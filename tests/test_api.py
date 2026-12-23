@@ -132,10 +132,10 @@ def test_prediction_log_fields(client, caplog):
         '/predict',
         files={'file': ("Forest_9.jpg", img_bytes, "image/jpeg")},
     )
+    assert r.status_code == 200
     prediction_records = [record for record in caplog.records if record.getMessage() == 'prediction']
     assert len(prediction_records) == 1
     record_0 = prediction_records[0]
-    assert r.status_code == 200
     assert record_0.fields
     assert {'class_name', 'confidence','inference_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
 

@@ -44,7 +44,7 @@ async def request_context(request: Request, call_next):
         response.headers['X-Request-ID'] = rid
         return response
     except Exception as e:
-        logger.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code, "total_ms" : total_ms}})
+        logger.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path, "total_ms" : total_ms}})
         raise
     finally:
         request_id_var.reset(token)
@@ -88,7 +88,7 @@ async def predict_(file:UploadFile = File(...)):
     class_name, confidence, model_inference_time = await asyncio.to_thread(_timed_predict, model, class_names, x)
     inference_ms = round((time.perf_counter() - start) * 1000, 2)
     logger.info("prediction", extra={'fields': {'class_name': class_name, 'confidence': confidence,
-                                                'inference_ms': inference_ms, 'content_type': file.content_type, 'size_bytes': len(data),
+                                                'inference_ms': inference_ms, 'model_ms': model_inference_time, 'content_type': file.content_type, 'size_bytes': len(data),
                                                 'img_width': img.size[0], 'img_height': img.size[1]}})
     return {'class_name' : class_name , 'confidence' : round(confidence, 4), 'file_name' : file.filename}
 

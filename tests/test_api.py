@@ -137,7 +137,7 @@ def test_prediction_log_fields(client, caplog):
     assert len(prediction_records) == 1
     record_0 = prediction_records[0]
     assert record_0.fields
-    assert {'class_name', 'confidence','inference_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
+    assert {'class_name', 'confidence','inference_ms', 'model_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
 
 
 

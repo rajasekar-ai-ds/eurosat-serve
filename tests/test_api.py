@@ -5,6 +5,7 @@ from pathlib import Path
 from starlette.testclient import TestClient
 from app import app, WEIGHTS_PATH
 import os
+import logging
 
 def in_ci():
     return os.getenv("CI") == 'true'
@@ -122,6 +123,21 @@ def test_log_req_id(client):
     assert int(header['x-request-id'], 16)
     assert len(header['x-request-id']) == 32
 
+def test_prediction_log_fields(client, caplog):
+    caplog.set_level(logging.INFO)
+    with open("samples/Forest_9.jpg", "rb") as f:
+        img_bytes = f.read()
+
+    r = client.post(
+        '/predict',
+        files={'file': ("Forest_9.jpg", img_bytes, "image/jpeg")},
+    )
+    prediction_records = [record for record in caplog.records if record.getMessage() == 'prediction']
+    assert len(prediction_records) == 1
+    record_0 = prediction_records[0]
+    assert r.status_code == 200
+    assert record_0.fields
+    assert {'class_name', 'confidence','inference_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
 
 
 

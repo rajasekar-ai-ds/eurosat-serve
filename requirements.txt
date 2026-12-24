@@ -1,10 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 -r model-requirements.txt
 
-torch==2.14.1+cpu
-torchvision==0.29.1+cpu
 fastapi==0.165.2
-pillow==12.3.0
 python-multipart==0.0.32
 uvicorn==0.54.0
 

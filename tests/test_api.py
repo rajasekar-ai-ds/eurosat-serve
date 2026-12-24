@@ -8,6 +8,8 @@ import os
 import logging
 import app as app_module
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 def in_ci():
     return os.getenv("CI") == 'true'
 
@@ -16,7 +18,7 @@ def test_health(client):
     assert r.status_code == 200
 
 def test_predict(client):
-    with open("samples/Forest_9.jpg", "rb") as f:
+    with open(f"{BASE_DIR / "samples" / "Forest_9.jpg"}", "rb") as f:
         img_bytes = f.read()
 
     r = client.post(
@@ -93,7 +95,6 @@ def test_preprocess_grayscale_200(client):
     assert body['class_name'] == 'HerbaceousVegetation'
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 FILE_PATH = BASE_DIR / "samples" / "Highway_1899.jpg"
 
 

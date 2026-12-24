@@ -41,7 +41,7 @@ jobs:
         uses: actions/cache@v6.0.0
         with:
           path: .venv
-          key: v1-venv-${{ runner.os }}-py${{ steps.py.outputs.python-version}}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
+          key: v1-venv-${{ runner.os }}-py${{ steps.py.outputs.python-version}}-${{ hashFiles('requirements.txt', 'requirements-dev.txt', 'model-requirements.txt') }}
 
 
       - name: Install Dependencies

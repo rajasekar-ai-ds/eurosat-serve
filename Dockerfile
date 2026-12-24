@@ -5,6 +5,7 @@ RUN useradd --create-home appuser
 WORKDIR /app
 
 COPY requirements.txt .
+COPY model-requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 

@@ -10,3 +10,5 @@ scratch/empty.jpg
 /models
 scratch/hmac_check.py
 scratch/check.py
+mlruns/
+mlflow.db

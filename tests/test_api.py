@@ -5,6 +5,8 @@ from pathlib import Path
 from starlette.testclient import TestClient
 from app import app, WEIGHTS_PATH
 import os
+import logging
+import app as app_module
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -93,7 +95,6 @@ def test_preprocess_grayscale_200(client):
     assert body['class_name'] == 'HerbaceousVegetation'
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 FILE_PATH = BASE_DIR / "samples" / "Highway_1899.jpg"
 
 
@@ -115,6 +116,52 @@ def test_real_model_prediction():
     assert body["class_name"] == "Highway"
 
     assert body['confidence'] > 0.9
+
+def test_log_req_id(client):
+
+    r = client.get('/health')
+    header = r.headers
+    assert "x-request-id" in header
+    assert int(header['x-request-id'], 16)
+    assert len(header['x-request-id']) == 32
+
+def test_prediction_log_fields(client, caplog):
+    caplog.set_level(logging.INFO)
+    with open("samples/Forest_9.jpg", "rb") as f:
+        img_bytes = f.read()
+
+    r = client.post(
+        '/predict',
+        files={'file': ("Forest_9.jpg", img_bytes, "image/jpeg")},
+    )
+    assert r.status_code == 200
+    prediction_records = [record for record in caplog.records if record.getMessage() == 'prediction']
+    assert len(prediction_records) == 1
+    record_0 = prediction_records[0]
+    assert record_0.fields
+    assert {'class_name', 'confidence','inference_ms', 'model_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
+
+
+def test_unhandled_error_is_logged(client, monkeypatch, caplog):
+    def patch_timed_predict(*args):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app_module, "_timed_predict", patch_timed_predict)
+    with open("samples/Forest_9.jpg", "rb") as f:
+        img_bytes = f.read()
+
+
+    with pytest.raises(RuntimeError, match="boom"):
+         client.post(
+            "/predict",
+            files={"file": ("Forest_9.jpg", img_bytes, "image/jpeg")},
+        )
+    records = [r for r in caplog.records if r.getMessage() == 'unhandled error']
+    assert len(records) == 1
+    r = records[0]
+    assert {'status', 'total_ms'} <= r.fields.keys()
+    assert r.fields['status'] == 500
+
 
 
 

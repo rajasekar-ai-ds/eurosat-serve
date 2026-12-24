@@ -8,7 +8,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py predict.py  ./
+COPY app.py predict.py logging_setup.py ./
 COPY models/ ./models/
 
 USER appuser

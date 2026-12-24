@@ -81,5 +81,19 @@ jobs:
       - name: Run Tests
         run: pytest -v
 
+      - name: Build Docker Image
+        run: docker build -t eurosat-serve:ci .
+
+      - name: Run the Container
+        run: docker run -d --name es -p 8000:8000 eurosat-serve:ci
+
+      - name: Check container health
+        run: curl --fail --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+
+      - name: Print Container's log
+        if: failure()
+        run: docker logs es
+
+
 
 

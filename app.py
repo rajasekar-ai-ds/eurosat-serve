@@ -44,7 +44,8 @@ async def request_context(request: Request, call_next):
         response.headers['X-Request-ID'] = rid
         return response
     except Exception as e:
-        logger.exception("unhandled error", extra={"fields": {"method": request.method, "path": request.url.path, "total_ms" : total_ms}})
+        total_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.exception("unhandled error", extra={"fields": {"status": 500, "method": request.method, "path": request.url.path, "total_ms" : total_ms}})
         raise
     finally:
         request_id_var.reset(token)

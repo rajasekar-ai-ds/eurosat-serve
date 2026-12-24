@@ -6,6 +6,7 @@ from starlette.testclient import TestClient
 from app import app, WEIGHTS_PATH
 import os
 import logging
+import app as app_module
 
 def in_ci():
     return os.getenv("CI") == 'true'
@@ -138,6 +139,29 @@ def test_prediction_log_fields(client, caplog):
     record_0 = prediction_records[0]
     assert record_0.fields
     assert {'class_name', 'confidence','inference_ms', 'model_ms', 'content_type', 'size_bytes','img_width', 'img_height'} <= record_0.fields.keys()
+
+
+def test_unhandled_error_is_logged(client, monkeypatch, caplog):
+    def patch_timed_predict(*args):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app_module, "_timed_predict", patch_timed_predict)
+    with open("samples/Forest_9.jpg", "rb") as f:
+        img_bytes = f.read()
+
+
+    with pytest.raises(RuntimeError, match="boom"):
+         client.post(
+            "/predict",
+            files={"file": ("Forest_9.jpg", img_bytes, "image/jpeg")},
+        )
+    records = [r for r in caplog.records if r.getMessage() == 'unhandled error']
+    assert len(records) == 1
+    r = records[0]
+    assert {'status', 'total_ms'} <= r.fields.keys()
+    assert r.fields['status'] == 500
+
+
 
 
 
